@@ -10,7 +10,11 @@ from retention.cohorts import (
     compute_corrected_cohorts,
     compute_high_low_retention,
 )
-from retention.metrics import compute_90_day_repeat_rate, compute_multi_invoice_share
+from retention.metrics import (
+    _select_best_worst_m1,
+    compute_90_day_repeat_rate,
+    compute_multi_invoice_share,
+)
 
 
 def _make_tx(rows: list[tuple[str, str, str]]) -> pd.DataFrame:
@@ -69,6 +73,7 @@ def test_zero_vs_nan_and_observation_window() -> None:
 
     corrected = compute_corrected_cohorts(assigned)
     assert corrected.last_observed_month == pd.Period("2011-11", freq="M")
+    assert pd.Period("2011-12", freq="M") not in corrected.cohort_sizes.index
     assert corrected.retention_pct.loc[c_2011_09, 1] == pytest.approx(0.0)
     assert corrected.retention_pct.loc[c_2011_09, 2] == pytest.approx(100.0)
     assert np.isnan(corrected.retention_pct.loc[c_2011_09, 3])
@@ -174,3 +179,36 @@ def test_90_day_repeat_window_edges_and_multi_invoice() -> None:
     # Multi-invoice share across all 7 customers: 6 of 7 have >1 invoice
     multi_share = compute_multi_invoice_share(df)
     assert multi_share == pytest.approx((6 / 7) * 100.0)
+
+
+def test_best_worst_m1_cohort_min_size_and_ordering() -> None:
+    # 2010-01: 99 customers, 99 active in M1 (100% -> excluded because < 100 customers)
+    # 2010-02: 100 customers, 50 active in M1 (50% -> best eligible)
+    # 2010-03: 100 customers, 10 active in M1 (10% -> worst eligible)
+    # 2010-04: 50 customers, 0 active in M1 (0% -> excluded because < 100 customers)
+    rows: list[tuple[str, str, str]] = []
+    for i in range(99):
+        rows.append((f"A{i}", f"IA{i}", "2010-01-05"))
+        rows.append((f"A{i}", f"IA{i}_1", "2010-02-05"))
+    for i in range(100):
+        rows.append((f"B{i}", f"IB{i}", "2010-02-05"))
+        if i < 50:
+            rows.append((f"B{i}", f"IB{i}_1", "2010-03-05"))
+    for i in range(100):
+        rows.append((f"C{i}", f"IC{i}", "2010-03-05"))
+        if i < 10:
+            rows.append((f"C{i}", f"IC{i}_1", "2010-04-05"))
+    for i in range(50):
+        rows.append((f"D{i}", f"ID{i}", "2010-04-05"))
+
+    df = _make_tx(rows)
+    corrected = compute_corrected_cohorts(assign_cohorts(df))
+    best, worst = _select_best_worst_m1(corrected, min_cohort_size=100)
+
+    assert best is not None and worst is not None
+    assert best["cohort"] == "2010-02"
+    assert best["m1_retention_pct"] == pytest.approx(50.0)
+    assert best["cohort_size"] == 100
+    assert worst["cohort"] == "2010-03"
+    assert worst["m1_retention_pct"] == pytest.approx(10.0)
+    assert worst["cohort_size"] == 100

@@ -62,6 +62,26 @@ def _sample_rows() -> list[dict]:
             "Country": "United Kingdom",
         },
         {
+            "Invoice": "001006",
+            "StockCode": "00123",
+            "Description": "Item A",
+            "Quantity": -3,
+            "InvoiceDate": "2010-01-19 13:00:00",
+            "Price": 5.0,
+            "Customer ID": 1002.0,
+            "Country": "United Kingdom",
+        },
+        {
+            "Invoice": "001007",
+            "StockCode": "00123",
+            "Description": "Item A",
+            "Quantity": 2,
+            "InvoiceDate": "2010-01-19 14:00:00",
+            "Price": -1.5,
+            "Customer ID": 1002.0,
+            "Country": "United Kingdom",
+        },
+        {
             "Invoice": "001001",
             "StockCode": "00123",
             "Description": "Item A",
@@ -80,9 +100,9 @@ def test_clean_data_rules_and_counts() -> None:
 
     cleaned, report = clean_data(df)
 
-    assert report.raw_rows == 6
-    assert report.after_customer_id == 5
-    assert report.after_cancellations == 4
+    assert report.raw_rows == 8
+    assert report.after_customer_id == 7
+    assert report.after_cancellations == 6
     assert report.after_quantity_price == 2
     assert report.after_duplicates == 1
     assert len(cleaned) == 1
