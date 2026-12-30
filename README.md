@@ -57,6 +57,5 @@ How do customer repeat-purchase rates and monthly retention evolve across acquis
    .venv\Scripts\python.exe -m pytest
    ```
 
-## Dataset Citation & Inspiration
+## Dataset Citation
 - **Dataset**: Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. Licensed under CC BY 4.0.
-- **Inspiration**: Inspired by [github.com/shridjha/User-Retention-cohort-analysis](https://github.com/shridjha/User-Retention-cohort-analysis).
