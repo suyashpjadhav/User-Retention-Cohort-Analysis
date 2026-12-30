@@ -33,12 +33,13 @@ def create_retention_dashboard(
         fmt=".1f",
         cmap="cividis",
         vmin=0,
-        vmax=100,
+        vmax=40,
         linewidths=0.4,
         linecolor="#eeeeee",
-        cbar_kws={"label": "Retention (%)"},
+        cbar_kws={"label": "Retention (%), month 0 = 100", "extend": "max"},
         annot_kws={"size": 7.5},
     )
+    ax_heat.grid(False)
     ax_heat.set_title("1. Cohort Retention Heatmap (Months 0–11)", fontweight="bold")
     ax_heat.set_xlabel("Months Since First Purchase")
     ax_heat.set_ylabel("Cohort Month")
